@@ -1,0 +1,15 @@
+{
+  "name": "tiff-viewer-converter",
+  "version": "1.0.0",
+  "description": "Client-side web app to view and convert TIFF/TIF images to PNG, JPEG, or WebP.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "vendor": "npm install && cp node_modules/utif/UTIF.js vendor/UTIF.js && cp node_modules/pako/dist/pako.min.js vendor/pako.min.js && cp node_modules/jszip/dist/jszip.min.js vendor/jszip.min.js"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "pako": "^2.1.0",
+    "utif": "^3.1.0"
+  }
+}
