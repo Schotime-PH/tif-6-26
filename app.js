@@ -300,16 +300,41 @@
   // ===================================================================
   //  Conversion & download
   // ===================================================================
-  formatSelect.addEventListener("change", () => {
-    const lossy = formatSelect.value !== "image/png";
-    qualityField.hidden = !lossy;
-  });
+  const pdfHint = $("pdfHint");
+  formatSelect.addEventListener("change", updateFormatUI);
+  function updateFormatUI() {
+    const fmt = formatSelect.value;
+    const isPdf = fmt === "application/pdf";
+    // Quality applies to JPEG, WebP, and PDF (PDF embeds JPEG when quality < 1).
+    qualityField.hidden = fmt === "image/png";
+    pdfHint.hidden = !isPdf;
+    downloadAllBtn.textContent = isPdf
+      ? "Download all pages (one PDF)"
+      : "Download all pages (.zip)";
+  }
   qualitySlider.addEventListener("input", () => {
     qualityValue.textContent = parseFloat(qualitySlider.value).toFixed(2);
   });
 
   function extFor(mime) {
-    return { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[mime] || "png";
+    return {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+      "application/pdf": "pdf",
+    }[mime] || "png";
+  }
+
+  /** Return a canvas with the page flattened onto a white background (no alpha). */
+  function flattenWhite(page) {
+    const flat = document.createElement("canvas");
+    flat.width = page.width;
+    flat.height = page.height;
+    const ctx = flat.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, flat.width, flat.height);
+    ctx.drawImage(page.canvas, 0, 0);
+    return flat;
   }
 
   function baseName(page) {
@@ -322,19 +347,8 @@
   function pageToBlob(page) {
     const mime = formatSelect.value;
     const quality = parseFloat(qualitySlider.value);
-    let source = page.canvas;
-
     // JPEG has no alpha — flatten transparency onto white.
-    if (mime === "image/jpeg") {
-      const flat = document.createElement("canvas");
-      flat.width = page.width;
-      flat.height = page.height;
-      const ctx = flat.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, flat.width, flat.height);
-      ctx.drawImage(page.canvas, 0, 0);
-      source = flat;
-    }
+    const source = mime === "image/jpeg" ? flattenWhite(page) : page.canvas;
 
     return new Promise((resolve, reject) => {
       source.toBlob(
@@ -343,6 +357,44 @@
         mime === "image/png" ? undefined : quality
       );
     });
+  }
+
+  /**
+   * Build a PDF (Blob) from a list of pages, one image per PDF page sized to
+   * the image. Images embed as JPEG at the chosen quality, or lossless PNG
+   * when quality is maxed out.
+   */
+  function buildPdf(pageList) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      throw new Error("PDF library not loaded");
+    }
+    const { jsPDF } = window.jspdf;
+    const quality = parseFloat(qualitySlider.value);
+    const lossless = quality >= 0.999;
+    let doc = null;
+
+    pageList.forEach((page, i) => {
+      const w = page.width;
+      const h = page.height;
+      // jsPDF normalizes page dimensions to the orientation, so it must be set
+      // explicitly per page — otherwise landscape images get a portrait page.
+      const orientation = w >= h ? "landscape" : "portrait";
+      if (i === 0) {
+        doc = new jsPDF({ orientation, unit: "px", format: [w, h], compress: true });
+      } else {
+        doc.addPage([w, h], orientation);
+      }
+      let dataUrl, fmt;
+      if (lossless) {
+        dataUrl = page.canvas.toDataURL("image/png");
+        fmt = "PNG";
+      } else {
+        dataUrl = flattenWhite(page).toDataURL("image/jpeg", quality);
+        fmt = "JPEG";
+      }
+      doc.addImage(dataUrl, fmt, 0, 0, w, h);
+    });
+    return doc.output("blob");
   }
 
   function triggerDownload(blob, filename) {
@@ -361,8 +413,12 @@
     if (!page) return;
     try {
       setStatus("Converting…");
-      const blob = await pageToBlob(page);
-      triggerDownload(blob, `${baseName(page)}.${extFor(formatSelect.value)}`);
+      if (formatSelect.value === "application/pdf") {
+        triggerDownload(buildPdf([page]), `${baseName(page)}.pdf`);
+      } else {
+        const blob = await pageToBlob(page);
+        triggerDownload(blob, `${baseName(page)}.${extFor(formatSelect.value)}`);
+      }
       setStatus("Downloaded.", "success");
     } catch (err) {
       console.error(err);
@@ -372,6 +428,20 @@
 
   downloadAllBtn.addEventListener("click", async () => {
     if (!pages.length) return;
+
+    // PDF: combine every page into a single multi-page document.
+    if (formatSelect.value === "application/pdf") {
+      try {
+        setStatus(`Building PDF from ${pages.length} page(s)…`);
+        triggerDownload(buildPdf(pages), "tiff-export.pdf");
+        setStatus(`Exported ${pages.length} page(s) to PDF.`, "success");
+      } catch (err) {
+        console.error(err);
+        setStatus("PDF export failed: " + (err.message || err), "error");
+      }
+      return;
+    }
+
     if (typeof JSZip === "undefined") {
       setStatus("Zip library unavailable — downloading pages individually instead.", "error");
       for (const page of pages) {

@@ -12,11 +12,13 @@ device — all decoding and conversion happens in the browser.
 - 📑 **Multi-page TIFFs** — every page (IFD) is decoded and listed as a thumbnail
 - 🔍 **Viewer** — zoom in/out, fit-to-window, 1:1, `Ctrl/⌘ + scroll` to zoom,
   arrow keys to flip between pages
-- 🔄 **Convert** — export to PNG (lossless), JPEG, or WebP with an adjustable
-  quality slider for the lossy formats
-- 📦 **Batch export** — download a single page, or all pages bundled into a
-  `.zip` (JPEG exports are flattened onto a white background since JPEG has no
-  transparency)
+- 🔄 **Convert** — export to PNG (lossless), JPEG, WebP, or **PDF**, with an
+  adjustable quality slider for the lossy formats
+- 📄 **PDF** — a single page exports as a one-page PDF; "all pages" combines
+  every page into one multi-page PDF, each PDF page sized to its image
+- 📦 **Batch export** — download a single page, all pages bundled into a `.zip`
+  (for image formats), or a combined PDF. JPEG exports are flattened onto a
+  white background since JPEG has no transparency
 - 🔒 **Private** — no uploads, no server, no tracking
 
 ## Usage
@@ -43,6 +45,7 @@ right, and download.
 | TIFF decoding  | [UTIF.js](https://github.com/photopea/UTIF.js) |
 | Deflate/zip TIFF support | [pako](https://github.com/nodeca/pako) |
 | `.zip` packaging | [JSZip](https://stuk.github.io/jszip/) |
+| PDF generation | [jsPDF](https://github.com/parallax/jsPDF) |
 | Conversion     | Native `<canvas>.toBlob()` |
 
 Each TIFF page is decoded to RGBA pixels, painted onto an off-screen

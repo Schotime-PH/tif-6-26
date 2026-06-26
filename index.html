@@ -69,6 +69,7 @@
             <option value="image/png">PNG (lossless)</option>
             <option value="image/jpeg">JPEG</option>
             <option value="image/webp">WebP</option>
+            <option value="application/pdf">PDF</option>
           </select>
         </label>
 
@@ -80,6 +81,7 @@
         <div class="convert-actions">
           <button type="button" id="downloadCurrentBtn" class="primary-btn" disabled>Download current page</button>
           <button type="button" id="downloadAllBtn" class="secondary-btn" disabled>Download all pages (.zip)</button>
+          <p id="pdfHint" class="panel-hint" hidden>PDF combines all pages into one document.</p>
         </div>
 
         <div class="panel-note">
@@ -99,6 +101,7 @@
   <script src="vendor/pako.min.js"></script>
   <script src="vendor/UTIF.js"></script>
   <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

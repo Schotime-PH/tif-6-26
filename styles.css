@@ -305,6 +305,12 @@ select {
   opacity: 0.45;
   cursor: not-allowed;
 }
+.panel-hint {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+}
 .panel-note { margin-top: auto; padding-top: 14px; }
 .status-note {
   font-size: 12px;
